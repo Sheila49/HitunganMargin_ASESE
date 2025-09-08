@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Hitungan Margin ASESE INNOTECH 2025</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* agar teks panjang di ITEM bisa wrap */
+    .item input {
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="judul">Masukkan Title</h1>
+
+  <div style="margin-bottom:10px; text-align:center;">
+    <button id="editBtn">Edit</button>
+    <button id="saveBtn">Simpan</button>
+    <button id="addRowBtn">Tambah Baris</button>
+  </div>
+
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th rowspan="2">Hapus</th>
+        <th rowspan="2">NO</th>
+        <th rowspan="2">ITEM</th>
+        <th rowspan="2">VOLUME</th>
+        <th colspan="8" class="jualHeader">JUAL</th>
+        <th colspan="5" class="beliHeader">BELI</th>
+      </tr>
+      <tr>
+        <th>Harga Satuan Jual</th>
+        <th>Invoice</th>
+        <th>DPP</th>
+        <th>PPN</th>
+        <th>PPh</th>
+        <th>SP2D</th>
+        <th>Fee Sekolah</th>
+        <th>Fee Dinas</th>
+        <th>Rabat</th>
+        <th>Modal Satuan Beli</th>
+        <th>Total Modal</th>
+        <th>DPP</th>
+        <th>PPN</th>
+        <th>Margin</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr>
+        <td><button class="deleteRowBtn">X</button></td>
+        <td><input type="number" class="no" value="1"></td>
+        <td class="item"><input type="text"></td>
+        <td><input type="number" class="volume" value="0"></td>
+
+        <!-- JUAL -->
+        <td><input type="number" class="hargaJual" value="0"></td>
+        <td class="invoice"></td>
+        <td class="dpp"></td>
+        <td class="ppn"></td>
+        <td>
+          <select class="pphType">
+            <option value="0.015">1.5%</option>
+            <option value="0.005">0.5%</option>
+          </select>
+          <span class="pph"></span>
+        </td>
+        <td class="sp2d"></td>
+        <td class="feeSekolah"></td>
+        <td class="feeDinas"></td>
+        <td class="rabat"></td>
+
+        <!-- BELI -->
+        <td><input type="number" class="modalBeli" value="0"></td>
+        <td class="totalModal"></td>
+        <td class="dppBeli"></td>
+        <td class="ppnBeli"></td>
+        <td class="margin"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    const tableBody = document.getElementById("tableBody");
+    const addRowBtn = document.getElementById("addRowBtn");
+    const editBtn = document.getElementById("editBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const judul = document.getElementById("judul");
+
+    // Format angka Indonesia
+    const formatRupiah = (num) => {
+      return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+    }
+
+    // === Fungsi hitung satu baris ===
+    function calculateRow(row) {
+      const volume = parseFloat(row.querySelector(".volume").value) || 0;
+      const hargaJual = parseFloat(row.querySelector(".hargaJual").value) || 0;
+      const modalBeli = parseFloat(row.querySelector(".modalBeli").value) || 0;
+      const pphRate = parseFloat(row.querySelector(".pphType").value) || 0;
+
+      // === JUAL ===
+      const invoice = volume * hargaJual;
+      const dpp = invoice / 1.11;
+      const ppn = invoice - dpp;
+      const pph = dpp * pphRate;
+      const sp2d = dpp - pph;
+      const feeSekolah = sp2d * 0.10;
+      const feeDinas = sp2d * 0.08;
+      const rabat = sp2d * 0.1;
+
+      row.querySelector(".invoice").textContent = formatRupiah(invoice);
+      row.querySelector(".dpp").textContent = formatRupiah(dpp);
+      row.querySelector(".ppn").textContent = formatRupiah(ppn);
+      row.querySelector(".pph").textContent = formatRupiah(pph);
+      row.querySelector(".sp2d").textContent = formatRupiah(sp2d);
+      row.querySelector(".feeSekolah").textContent = formatRupiah(feeSekolah);
+      row.querySelector(".feeDinas").textContent = formatRupiah(feeDinas);
+      row.querySelector(".rabat").textContent = formatRupiah(rabat);
+
+      // === BELI ===
+      const totalModal = modalBeli * volume;
+      const dppBeli = totalModal / 1.11;
+      const ppnBeli = totalModal - dppBeli;
+      const margin = sp2d - feeSekolah - feeDinas - totalModal;
+
+      row.querySelector(".totalModal").textContent = formatRupiah(totalModal);
+      row.querySelector(".dppBeli").textContent = formatRupiah(dppBeli);
+      row.querySelector(".ppnBeli").textContent = formatRupiah(ppnBeli);
+      row.querySelector(".margin").textContent = formatRupiah(margin);
+
+      // Highlight berdasarkan margin %
+      let marginPercent = sp2d !== 0 ? (margin / sp2d) * 100 : 0;
+      if (marginPercent < 15) {
+        row.style.backgroundColor = '#fdd'; // merah
+      } else {
+        row.style.backgroundColor = '#dfd'; // hijau
+      }
+    }
+
+    // === Hitung semua baris ===
+    function calculateAll() {
+      tableBody.querySelectorAll("tr").forEach(row => calculateRow(row));
+    }
+
+    // === Tambah baris baru ===
+    addRowBtn.addEventListener("click", () => {
+      const rowCount = tableBody.rows.length + 1;
+      const newRow = document.createElement("tr");
+      newRow.innerHTML = `
+        <td><button class="deleteRowBtn">X</button></td>
+        <td><input type="number" class="no" value="${rowCount}"></td>
+        <td class="item"><input type="text"></td>
+        <td><input type="number" class="volume" value="0"></td>
+        <td><input type="number" class="hargaJual" value="0"></td>
+        <td class="invoice"></td>
+        <td class="dpp"></td>
+        <td class="ppn"></td>
+        <td>
+          <select class="pphType">
+            <option value="0.015">1.5%</option>
+            <option value="0.005">0.5%</option>
+          </select>
+          <span class="pph"></span>
+        </td>
+        <td class="sp2d"></td>
+        <td class="feeSekolah"></td>
+        <td class="feeDinas"></td>
+        <td class="rabat"></td>
+        <td><input type="number" class="modalBeli" value="0"></td>
+        <td class="totalModal"></td>
+        <td class="dppBeli"></td>
+        <td class="ppnBeli"></td>
+        <td class="margin"></td>
+      `;
+      tableBody.appendChild(newRow);
+
+      // event hapus baris
+      newRow.querySelector(".deleteRowBtn").addEventListener("click", () => {
+        newRow.remove();
+        calculateAll();
+      });
+
+      // event input untuk otomatis hitung
+      newRow.querySelectorAll(".volume, .hargaJual, .modalBeli, .pphType").forEach(input => {
+        input.addEventListener("input", () => calculateRow(newRow));
+      });
+    });
+
+    // === Event edit/save judul ===
+    editBtn.addEventListener("click", () => {
+      judul.contentEditable = true;
+      judul.focus();
+    });
+    saveBtn.addEventListener("click", async () => {
+      judul.contentEditable = false;
+      const data = { title: judul.textContent };
+      await fetch("/api/title", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+    });
+
+    // === Load judul ===
+    async function loadTitle() {
+      try {
+        const res = await fetch("/api/title");
+        const data = await res.json();
+        if (data.title) judul.textContent = data.title;
+      } catch (e) {
+        console.log("Belum ada judul tersimpan");
+      }
+    }
+    loadTitle();
+
+    // === Hitung baris awal saat load halaman ===
+    tableBody.querySelectorAll("tr").forEach(row => {
+      row.querySelectorAll(".volume, .hargaJual, .modalBeli, .pphType").forEach(input => {
+        input.addEventListener("input", () => calculateRow(row));
+      });
+      calculateRow(row);
+    });
+  </script>
+</body>
+</html>
